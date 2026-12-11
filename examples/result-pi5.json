@@ -1,0 +1,6 @@
+{"os": "QNX", "release": "8.0.0", "machine": "aarch64le", "cpus": 4, "clock_res_ns": 1000000,
+ "period_us": 1000, "samples": 10000, "priority": 50, "load_threads": 4, "missed": 0, "max_consecutive_missed": 0,
+ "latency_us": {"max": 42.0, "p99": 12.0, "mean": 6.0, "count": 10000},
+ "completion_us": {"max": 48.0, "p99": 15.0, "mean": 8.0, "count": 10000},
+ "jitter_us": {"max": 38.0, "p99": 9.0, "mean": 3.0, "count": 9999},
+ "fault_response_us": {"max": 9.0, "p99": 4.0, "mean": 2.0, "count": 1000}}
