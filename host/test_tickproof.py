@@ -29,4 +29,8 @@ assert qemu[1][1] == "Awaiting verification" and "QEMU says Failed" in qemu[1][2
 assert tp.check(reqs, dict(ev, code="other"))[0][1] == "Stale"
 # A failing measurement.
 assert tp.check(reqs, dict(ev, result=dict(result, latency_us={"max": 180.0})))[1][1] == "Failed"
+# gen's feedback names exactly the requirements QNX measured as failing.
+fb = tp.feedback(reqs, dict(ev, result=dict(result, latency_us={"max": 180.0})))
+assert "latency" in fb and "Fix what failed" in fb and "Jitter" not in fb
+assert tp.feedback(reqs, None) == ""
 print("ok")

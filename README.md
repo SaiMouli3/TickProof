@@ -85,6 +85,10 @@ python3 host/tickproof.py build --arch x86_64   # for QEMU
 python3 host/tickproof.py run examples/motor-controller.md --target root@<pi-address> -L 4
 python3 host/tickproof.py run examples/motor-controller.md --target root@localhost --port 2222 --arch x86_64 --qemu
 
+# AI writes the code, QNX judges it: gen sends QNX's measurements of the current work.c to a model
+# (OpenRouter), which rewrites target/work.c; build and run again to measure the fix
+OPENROUTER_API_KEY=... python3 host/tickproof.py gen examples/motor-controller.md
+
 # 4. An HTML evidence report: verdict badges, measured value against each limit, the QNX run's details
 python3 host/tickproof.py report examples/motor-controller.md -o report.html
 

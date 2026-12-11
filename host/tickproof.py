@@ -258,8 +258,10 @@ def cmd_run(a):
 
 GEN_PROMPT = """You write the per-tick work function of a QNX 8.0 real-time loop.
 Implement `int rt_work(const struct rt_sample *s)` from rt_sample.h. It runs at SCHED_FIFO priority once per period:
-no blocking calls, no malloc, no printf, no floating point, bounded loops only. Return nonzero when the sample
-means a fault the loop must react to. Reply with the complete work.c in one ```c block and nothing else.
+no blocking calls, no malloc, no printf, no floating point, bounded loops only, and it must finish well inside the
+period. Return nonzero when the sample means a fault the loop must react to.
+Start the file with one C comment line saying what you changed and why. Reply with the complete work.c in one ```c
+block and nothing else.
 
 rt_sample.h:
 {header}
@@ -269,7 +271,19 @@ Current work.c:
 
 Requirements:
 {reqs}
-"""
+{feedback}"""
+
+
+def feedback(reqs, ev):
+    """What QNX measured against each timing requirement, for the model to fix. Empty without evidence."""
+    if not ev:
+        return ""
+    lines = [f"- {text}: {detail}" for (text, verdict, detail) in check(reqs, ev)
+             if verdict == "Failed" or "says Failed" in detail]
+    res = ev["result"]
+    head = (f"\nMeasured on QNX {res['release']} with the current work.c ({res['samples']} cycles, "
+            f"{res['missed']} missed releases):\n")
+    return head + ("\n".join(lines) if lines else "- every timing requirement was met") + "\nFix what failed.\n"
 
 
 def cmd_gen(a):
@@ -277,19 +291,25 @@ def cmd_gen(a):
     if not key:
         print("set OPENROUTER_API_KEY", file=sys.stderr)
         return 1
+    reqs_text = Path(a.reqs).read_text()
+    fb = feedback(parse(reqs_text), load_evidence())
+    if fb:
+        print("Feedback from QNX:" + fb.rstrip())
     prompt = GEN_PROMPT.format(header=(TARGET / "rt_sample.h").read_text(), work=(TARGET / "work.c").read_text(),
-                               reqs=Path(a.reqs).read_text())
+                               reqs=reqs_text, feedback=fb)
     body = {"model": a.model, "messages": [{"role": "user", "content": prompt}]}
     req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", json.dumps(body).encode(),
                                  {"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=180) as r:
         text = json.load(r)["choices"][0]["message"]["content"]
     m = re.search(r"```c\n(.*?)```", text, re.S)
     if not m or "rt_work" not in m.group(1):
         print("the model did not return a work.c:\n" + text, file=sys.stderr)
         return 1
-    (TARGET / "work.c").write_text(m.group(1))
-    print(f"wrote target/work.c ({a.model}). Earlier evidence is now Stale: build and run to measure it.")
+    code = m.group(1)
+    (TARGET / "work.c").write_text(code)
+    print(f"\n{a.model} wrote target/work.c: {code.strip().splitlines()[0]}")
+    print("Earlier evidence is now Stale (the code changed): build and run to measure it.")
     return 0
 
 
