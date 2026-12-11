@@ -23,7 +23,8 @@ row = tp.check(tight, ev)[0]
 assert row[1] == "Stale" and "was 100 µs" in row[2] and "Failed" in row[2], row
 
 # QEMU runs are build-and-run evidence only.
-assert tp.check(reqs, dict(ev, hardware=False))[1][1] == "Awaiting verification"
+qemu = tp.check(reqs, dict(ev, hardware=False, result=dict(result, latency_us={"max": 180.0})))
+assert qemu[1][1] == "Awaiting verification" and "QEMU says Failed" in qemu[1][2], qemu[1]
 # Changed code invalidates every measured row.
 assert tp.check(reqs, dict(ev, code="other"))[0][1] == "Stale"
 # A failing measurement.

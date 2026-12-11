@@ -1,0 +1,41 @@
+$ ssh root@192.168.122.162 uname -a
+QNX tickproof 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+$ python3 host/tickproof.py build --arch x86_64
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -o build/x86_64/rtsensor rtsensor.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -std=gnu11 -o build/x86_64/rtloop rtloop.c work.c
+
+$ python3 host/tickproof.py run examples/motor-controller.md --target root@192.168.122.162 --arch x86_64 --qemu
+Evidence: QNX 8.0.0 x86pc (QEMU), 10000 samples, 0 load threads, measured 2026-12-11 08:29:34
+
+Read the temperature sensor every 1 ms.                   Awaiting verification  QEMU says Passed: ran every 1 ms, 0 missed; timing needs real hardware
+Wake-up latency must stay under 100 us.                   Awaiting verification  QEMU says Failed: worst-case wake-up latency 208.8 µs > 100 µs; timing needs real hardware
+Jitter must be no more than 50 us.                        Awaiting verification  QEMU says Failed: worst-case jitter 111 µs > 50 µs; timing needs real hardware
+Each cycle must complete within 500 us of its release.    Awaiting verification  QEMU says Passed: worst-case completion 371.3 µs ≤ 500 µs; timing needs real hardware
+Stop the motor within 5 ms of an over-temperature fault.  Awaiting verification  QEMU says Passed: worst-case fault response 82.1 µs ≤ 5 ms; timing needs real hardware
+Never miss more than one sample in a row.                 Awaiting verification  QEMU says Passed: missed in a row 0 ≤ 1; timing needs real hardware
+Must be reviewed by the safety engineer.                  Awaiting verification  a person signs this off
+
+$ python3 host/tickproof.py run examples/motor-controller.md --target root@192.168.122.162 --arch x86_64 --qemu -L 2   # 2 busy threads below the loop
+Evidence: QNX 8.0.0 x86pc (QEMU), 10000 samples, 2 load threads, measured 2026-12-11 08:29:45
+
+Read the temperature sensor every 1 ms.                   Awaiting verification  QEMU says Passed: ran every 1 ms, 0 missed; timing needs real hardware
+Wake-up latency must stay under 100 us.                   Awaiting verification  QEMU says Failed: worst-case wake-up latency 205.4 µs > 100 µs; timing needs real hardware
+Jitter must be no more than 50 us.                        Awaiting verification  QEMU says Failed: worst-case jitter 129.3 µs > 50 µs; timing needs real hardware
+Each cycle must complete within 500 us of its release.    Awaiting verification  QEMU says Passed: worst-case completion 226.1 µs ≤ 500 µs; timing needs real hardware
+Stop the motor within 5 ms of an over-temperature fault.  Awaiting verification  QEMU says Passed: worst-case fault response 22.3 µs ≤ 5 ms; timing needs real hardware
+Never miss more than one sample in a row.                 Awaiting verification  QEMU says Passed: missed in a row 0 ≤ 1; timing needs real hardware
+Must be reviewed by the safety engineer.                  Awaiting verification  a person signs this off
+
+$ # requirement edited: latency limit 100 us -> 20 us
+$ python3 host/tickproof.py check tight.md
+Evidence: QNX 8.0.0 x86pc (QEMU), 10000 samples, 2 load threads, measured 2026-12-11 08:29:45
+
+Read the temperature sensor every 1 ms.                   Awaiting verification  QEMU says Passed: ran every 1 ms, 0 missed; timing needs real hardware
+Wake-up latency must stay under 20 us.                    Stale                  requirement changed (was 100 µs); against the old run: Failed: worst-case wake-up latency 205.4 µs > 20 µs
+Jitter must be no more than 50 us.                        Awaiting verification  QEMU says Failed: worst-case jitter 129.3 µs > 50 µs; timing needs real hardware
+Each cycle must complete within 500 us of its release.    Awaiting verification  QEMU says Passed: worst-case completion 226.1 µs ≤ 500 µs; timing needs real hardware
+Stop the motor within 5 ms of an over-temperature fault.  Awaiting verification  QEMU says Passed: worst-case fault response 22.3 µs ≤ 5 ms; timing needs real hardware
+Never miss more than one sample in a row.                 Awaiting verification  QEMU says Passed: missed in a row 0 ≤ 1; timing needs real hardware
+Must be reviewed by the safety engineer.                  Awaiting verification  a person signs this off
+(exit 1)

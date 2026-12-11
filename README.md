@@ -12,15 +12,32 @@ old "passed" keeps circulating. TickProof closes that loop. It reads plain-langu
 real-time loop with `qcc`, runs it on QNX 8.0, measures it there, and marks each requirement **Passed**, **Failed**,
 **Awaiting verification** or **Stale**, with the measured number behind every verdict.
 
-```
-Evidence: QNX 8.0.0 aarch64le (hardware), 10000 samples, 4 load threads, measured 2026-12-14 10:02:11
+A real run on QNX 8.0.0 in QEMU (x86_64, KVM), from [`docs/evidence/qemu-run.txt`](docs/evidence/qemu-run.txt):
 
-Read the temperature sensor every 1 ms.                   Passed                 ran every 1 ms, 0 missed
-Wake-up latency must stay under 100 us.                   Passed                 worst-case wake-up latency 42 µs ≤ 100 µs
-Stop the motor within 5 ms of an over-temperature fault.  Passed                 worst-case fault response 9 µs ≤ 5 ms
-Must be reviewed by the safety engineer.                  Awaiting verification  a person signs this off
 ```
-*(Illustrative output: these are the test fixture's numbers from `examples/result-pi5.json`, not a measurement.)*
+$ python3 host/tickproof.py run examples/motor-controller.md --target root@192.168.122.162 --arch x86_64 --qemu -L 2
+Evidence: QNX 8.0.0 x86pc (QEMU), 10000 samples, 2 load threads, measured 2026-12-11 08:29:45
+
+Read the temperature sensor every 1 ms.                   Awaiting verification  QEMU says Passed: ran every 1 ms, 0 missed; timing needs real hardware
+Wake-up latency must stay under 100 us.                   Awaiting verification  QEMU says Failed: worst-case wake-up latency 205.4 µs > 100 µs; timing needs real hardware
+Stop the motor within 5 ms of an over-temperature fault.  Awaiting verification  QEMU says Passed: worst-case fault response 22.3 µs ≤ 5 ms; timing needs real hardware
+Must be reviewed by the safety engineer.                  Awaiting verification  a person signs this off
+
+$ # requirement edited: latency limit 100 us -> 20 us
+Wake-up latency must stay under 20 us.                    Stale                  requirement changed (was 100 µs); against the old run: Failed: worst-case wake-up latency 205.4 µs > 20 µs
+```
+
+A simulator's timing proves nothing either way, so every QEMU timing row stays *Awaiting verification* with what QEMU
+measured beside it. On real hardware the same rows become **Passed** or **Failed**.
+
+## Verified so far
+
+| Claim | Status | Evidence |
+| --- | --- | --- |
+| Builds with `qcc` for QNX 8.0 (x86_64 and aarch64le), no warnings | ✅ | `docs/evidence/qemu-run.txt` |
+| Runs on QNX 8.0.0 in QEMU: resource manager, pulse-driven SCHED_FIFO loop, 10,000 samples, 0 missed | ✅ | `docs/evidence/qemu-noload.json`, `qemu-load2.json` |
+| Staleness when a requirement changes | ✅ | `docs/evidence/qemu-run.txt` |
+| Real timing numbers on a Raspberry Pi | ⏳ not yet measured | |
 
 ## How it works
 
@@ -75,8 +92,17 @@ python3 host/tickproof.py check examples/motor-controller.md
 OPENROUTER_API_KEY=... python3 host/tickproof.py gen examples/motor-controller.md
 ```
 
-For QEMU, SDP 8.0's `mkqnximage` tool can build and boot an x86_64 image with SSH. For the Raspberry Pi, use the QNX
-Everywhere image from the QNX Everywhere documentation.
+**QEMU target (as used for the evidence above):** on an Ubuntu 22.04 x86_64 host with KVM and libvirt's `virbr0`
+bridge, in an empty directory:
+
+```bash
+mkqnximage --type=qemu --arch=x86_64 --ssh-ident=$HOME/.ssh/id_ed25519.pub --ram=2G --run=-h   # headless
+sudo virsh net-dhcp-leases default                                                            # the VM's IP
+```
+
+**Raspberry Pi target:** install `com.qnx.qnx800.quickstart.rpi5` (or `.rpi4`) from the QNX Software Center and write
+its `.img` to a micro SD card. The image's Developer Desktop should also be able to build TickProof on the Pi itself (not yet tried)
+(`make -C target QCC=qcc`).
 
 Tests (no QNX needed): `cd host && python3 test_tickproof.py`
 

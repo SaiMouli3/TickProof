@@ -1,0 +1,102 @@
+{
+  "result": {
+    "os": "QNX",
+    "release": "8.0.0",
+    "machine": "x86pc",
+    "cpus": 2,
+    "clock_res_ns": 1000000,
+    "period_us": 1000,
+    "samples": 10000,
+    "priority": 50,
+    "load_threads": 2,
+    "missed": 0,
+    "max_consecutive_missed": 0,
+    "latency_us": {
+      "max": 205.4,
+      "p99": 113.7,
+      "mean": 85.0,
+      "count": 10000
+    },
+    "completion_us": {
+      "max": 226.1,
+      "p99": 136.3,
+      "mean": 103.9,
+      "count": 10000
+    },
+    "jitter_us": {
+      "max": 129.3,
+      "p99": 40.2,
+      "mean": 19.6,
+      "count": 9999
+    },
+    "fault_response_us": {
+      "max": 22.3,
+      "p99": 4.2,
+      "mean": 1.4,
+      "count": 1031
+    }
+  },
+  "hardware": false,
+  "code": "73a8fd61eb91f008",
+  "snapshot": [
+    {
+      "kind": "period",
+      "limit": 1000.0,
+      "text": "Read the temperature sensor every 1 ms.",
+      "metric": "period_us",
+      "label": "period"
+    },
+    {
+      "kind": "latency",
+      "limit": 100.0,
+      "text": "Wake-up latency must stay under 100 us.",
+      "metric": "latency_us.max",
+      "label": "worst-case wake-up latency"
+    },
+    {
+      "kind": "jitter",
+      "limit": 50.0,
+      "text": "Jitter must be no more than 50 us.",
+      "metric": "jitter_us.max",
+      "label": "worst-case jitter"
+    },
+    {
+      "kind": "deadline",
+      "limit": 500.0,
+      "text": "Each cycle must complete within 500 us of its release.",
+      "metric": "completion_us.max",
+      "label": "worst-case completion"
+    },
+    {
+      "kind": "fault",
+      "limit": 5000.0,
+      "text": "Stop the motor within 5 ms of an over-temperature fault.",
+      "metric": "fault_response_us.max",
+      "label": "worst-case fault response"
+    },
+    {
+      "kind": "consecutive",
+      "limit": 1.0,
+      "text": "Never miss more than one sample in a row.",
+      "metric": "max_consecutive_missed",
+      "label": "missed in a row"
+    },
+    {
+      "kind": "manual",
+      "limit": null,
+      "text": "Must be reviewed by the safety engineer.",
+      "metric": null,
+      "label": "sign-off"
+    }
+  ],
+  "requirements": [
+    "period:1000.0",
+    "latency:100.0",
+    "jitter:50.0",
+    "deadline:500.0",
+    "fault:5000.0",
+    "consecutive:1.0",
+    "manual:must be reviewed by the safety engineer."
+  ],
+  "measured_at": "2026-12-11 08:29:45"
+}

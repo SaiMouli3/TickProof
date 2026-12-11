@@ -123,8 +123,8 @@ def check(reqs, ev):
                 was = [x for x in ev["snapshot"] if x["kind"] == r["kind"]]
                 old = f"was {fmt(r['kind'], was[0]['limit'])}" if was and was[0]["limit"] is not None else "new"
                 verdict, detail = "Stale", f"requirement changed ({old}); against the old run: {verdict}: {detail}"
-            elif not ev["hardware"] and verdict == "Passed":
-                verdict, detail = "Awaiting verification", f"measured on QEMU ({detail}); timing needs real hardware"
+            elif not ev["hardware"]:  # simulator timing proves nothing either way
+                verdict, detail = "Awaiting verification", f"QEMU says {verdict}: {detail}; timing needs real hardware"
         rows.append((r["text"], verdict, detail))
     return rows
 
@@ -163,11 +163,12 @@ def cmd_run(a):
     ssh = ["ssh", "-o", "BatchMode=yes"] + (["-p", str(a.port)] if a.port else []) + [a.target]
     for name in ("rtsensor", "rtloop"):  # through ssh, not scp: QNX images may not ship sftp-server
         with open(out / name, "rb") as f:
-            if subprocess.call(ssh + [f"cat > /tmp/{name} && chmod +x /tmp/{name}"], stdin=f):
+            # write then rename: a binary still exiting from the last run can't be overwritten in place
+            if subprocess.call(ssh + [f"cat > /tmp/{name}.new && chmod +x /tmp/{name}.new && mv -f /tmp/{name}.new /tmp/{name}"], stdin=f):
                 print(f"could not copy {name} to {a.target}", file=sys.stderr)
                 return 1
     remote = (f"/tmp/rtsensor & S=$!; sleep 1; /tmp/rtloop -p {period} -n {a.samples} -P {a.priority} "
-              f"-L {a.load}; R=$?; kill $S; exit $R")
+              f"-L {a.load}; R=$?; kill $S; wait $S 2>/dev/null; exit $R")
     p = subprocess.run(ssh + [remote], capture_output=True, text=True)
     sys.stderr.write(p.stderr)
     if p.returncode:
