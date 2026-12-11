@@ -124,7 +124,7 @@ def check(reqs, ev):
                 old = f"was {fmt(r['kind'], was[0]['limit'])}" if was and was[0]["limit"] is not None else "new"
                 verdict, detail = "Stale", f"requirement changed ({old}); against the old run: {verdict}: {detail}"
             elif not ev["hardware"]:  # simulator timing proves nothing either way
-                verdict, detail = "Awaiting verification", f"QEMU says {verdict}: {detail}; timing needs real hardware"
+                verdict, detail = "Awaiting verification", f"QEMU says {verdict}: {detail}; needs real hardware"
         rows.append((r["text"], verdict, detail))
     return rows
 
