@@ -140,6 +140,76 @@ def print_rows(rows, ev):
         print(f"{text:<{w}}  {verdict:<21}  {detail}")
 
 
+REPORT_CSS = """
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.45 -apple-system,'Segoe UI',Roboto,'DejaVu Sans',sans-serif}
+main{max-width:1240px;margin:0 auto;padding:36px 40px}
+h1{font-size:34px;margin:0}h1 span{color:#58a6ff}.sub{color:#8b949e;margin:4px 0 24px}
+.ev{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.ev div{background:#161b22;border:1px solid #30363d;
+border-radius:8px;padding:8px 14px}.ev b{display:block;font-size:12px;color:#8b949e;font-weight:600;text-transform:uppercase}
+.note{background:#2d2a12;border:1px solid #6e5a14;color:#e3c46b;border-radius:8px;padding:10px 14px;margin-bottom:18px}
+.sum{display:flex;gap:12px;margin-bottom:20px}.sum div{flex:1;border-radius:10px;padding:14px 18px;font-size:30px;font-weight:700}
+.sum small{display:block;font-size:13px;font-weight:600;opacity:.85}
+table{width:100%;border-collapse:collapse;background:#161b22;border:1px solid #30363d;border-radius:10px;overflow:hidden}
+th{text-align:left;font-size:12px;text-transform:uppercase;color:#8b949e;padding:10px 14px;border-bottom:1px solid #30363d}
+td{padding:12px 14px;border-bottom:1px solid #21262d;vertical-align:middle}tr:last-child td{border-bottom:0}
+.badge{display:inline-block;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.Passed{background:#12361f;color:#3fb950}.Failed{background:#3d1418;color:#f85149}
+.Awaiting{background:#2d2a12;color:#e3b341}.Stale{background:#30363d;color:#c9d1d9;outline:1px dashed #8b949e}
+.Not{background:#30363d;color:#8b949e}.detail{color:#8b949e;font-size:14px}
+.bar{position:relative;height:12px;background:#21262d;border-radius:6px;width:260px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}.bar u{position:absolute;left:50%;top:-4px;bottom:-4px;
+border-left:2px solid #e6edf3}.lim{font-size:12px;color:#8b949e;margin-top:6px}footer{color:#8b949e;font-size:13px;margin-top:18px}
+"""
+
+
+def report_html(reqs, ev, title):
+    """A self-contained HTML evidence report: one row per requirement, measured value against its limit."""
+    from html import escape as e
+    rows = check(reqs, ev)
+    counts = {k: sum(v.startswith(k) for _, v, _ in rows) for k in ("Passed", "Failed", "Awaiting", "Stale")}
+    colors = {"Passed": "#12361f;color:#3fb950", "Failed": "#3d1418;color:#f85149",
+              "Awaiting": "#2d2a12;color:#e3b341", "Stale": "#30363d;color:#c9d1d9"}
+    names = {"Awaiting": "Awaiting verification"}
+    out = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>{e(title)} · TickProof</title>"
+           f"<style>{REPORT_CSS}</style></head><body><main><h1><span>TickProof</span> · {e(title)}</h1>"
+           "<p class='sub'>Timing requirements, measured on QNX 8.0</p>"]
+    if ev:
+        res = ev["result"]
+        facts = [("Target OS", f"{res['os']} {res['release']}"), ("Machine", f"{res['machine']} · {res['cpus']} CPUs"),
+                 ("Where", "real hardware" if ev["hardware"] else "QEMU (simulator)"),
+                 ("Samples", f"{res['samples']:,} at {fmt('period', res['period_us'])}"),
+                 ("CPU load", f"{res['load_threads']} busy threads"), ("Missed", str(res["missed"])),
+                 ("Measured", ev["measured_at"])]
+        out.append("<div class='ev'>" + "".join(f"<div><b>{k}</b>{e(v)}</div>" for k, v in facts) + "</div>")
+        if not ev["hardware"]:
+            out.append("<div class='note'>Measured in QEMU: a simulator's timing proves nothing either way, so timing "
+                       "rows stay <b>Awaiting verification</b> with QEMU's number beside them.</div>")
+    out.append("<div class='sum'>" + "".join(f"<div style='background:{colors[k]}'>{n}<small>{names.get(k, k)}</small></div>"
+                                             for k, n in counts.items()) + "</div>")
+    out.append("<table><tr><th>Requirement</th><th>Verdict</th><th>Measured vs limit</th><th>Details</th></tr>")
+    for r, (text, verdict, detail) in zip(reqs, rows):
+        bar = ""
+        v = metric(ev["result"], r["metric"]) if ev and r["metric"] else None
+        if v is not None and r["limit"] and r["kind"] != "period":
+            ratio = v / r["limit"]
+            color = "#3fb950" if ratio <= 1 else "#f85149"
+            bar = (f"<div class='bar'><i style='width:{min(ratio, 2) * 50:.1f}%;background:{color}'></i><u></u></div>"
+                   f"<div class='lim'>{fmt(r['kind'], v)} measured · limit {fmt(r['kind'], r['limit'])}</div>")
+        out.append(f"<tr><td>{e(text)}</td><td><span class='badge {verdict.split()[0]}'>{e(verdict)}</span></td>"
+                   f"<td>{bar}</td><td class='detail'>{e(detail)}</td></tr>")
+    out.append("</table><footer>" + (f"Code fingerprint {ev['code']} · " if ev else "") +
+               "Verdicts come only from what ran on QNX, never from a model.</footer></main></body></html>")
+    return "".join(out)
+
+
+def cmd_report(a):
+    reqs = parse(Path(a.reqs).read_text())
+    first = next((l.lstrip("# ").strip() for l in Path(a.reqs).read_text().splitlines() if l.startswith("#")), "Requirements")
+    Path(a.out).write_text(report_html(reqs, load_evidence(), first))
+    print(f"wrote {a.out}")
+    return 0
+
+
 def load_evidence():
     return json.loads(EVIDENCE.read_text()) if EVIDENCE.exists() else None
 
@@ -227,6 +297,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="tickproof", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("check"); p.add_argument("reqs"); p.set_defaults(f=cmd_check)
+    p = sub.add_parser("report"); p.add_argument("reqs"); p.add_argument("-o", "--out", default="tickproof-report.html")
+    p.set_defaults(f=cmd_report)
     p = sub.add_parser("build"); p.add_argument("--arch", default="aarch64le"); p.set_defaults(f=cmd_build)
     p = sub.add_parser("run"); p.add_argument("reqs"); p.add_argument("--target", required=True)
     p.add_argument("--arch", default="aarch64le"); p.add_argument("--port", type=int)

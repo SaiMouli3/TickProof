@@ -10,6 +10,9 @@ card()  { clear; echo; }
 say()   { printf '\n%s# %s%s\n' "$C" "$1" "$N"; sleep "${2:-1.6}"; }
 type_() { for ((i=0;i<${#1};i++)); do printf '%s' "${1:i:1}"; sleep 0.012; done; echo; sleep 0.4; }
 run()   { printf '%s$%s ' "$G" "$N"; type_ "$1"; eval "$1"; sleep "${2:-2}"; }
+show()  { (setsid google-chrome --kiosk --no-first-run --noerrdialogs --disable-infobars --disable-gpu --password-store=basic \
+            --user-data-dir=/tmp/chr-prof --window-position=0,0 --window-size=1920,1080 file://$HOME/TickProof/report.html >/dev/null 2>&1 &)
+          sleep "$1"; pkill -x chrome; sleep 0.8; }
 qnx()   { printf '%sroot@tickproof (QNX 8.0):/#%s ' "$M" "$N"; type_ "$1"; ssh $Q "$1"; sleep "${2:-2}"; }
 
 big 22; card
@@ -44,7 +47,7 @@ l "     ${G}Passed${N} / ${R}Failed${N}   with the measured worst case behind it
 l "     ${Y}Awaiting verification${N}   needs real hardware or a person's sign-off"
 l "     ${R}Stale${N}   the requirement or the code changed since it was measured" 1.2
 l ""
-l "  ${B}The proof can never silently go out of date.${N}" 1.2
+l "  ${B}The proof can never silently go out of date${N}, and every run produces an audit-ready report." 1.2
 l ""
 l "  Why QNX: a measured worst case only means something on a real-time OS."
 l "  We use QNX's resource manager, pulses (message passing) and SCHED_FIFO threads." 4.5
@@ -65,13 +68,18 @@ say "The SCHED_FIFO loop, woken by timer pulses, measured itself on QNX: 2,000 c
 qnx "slay rtsensor" 1
 say "4. TickProof does all of that in one command and judges every requirement"
 run "python3 host/tickproof.py run /tmp/reqs.md --target $Q --arch x86_64 --qemu" 4.5
-say "This QNX runs in QEMU, a simulator, so timing stays 'Awaiting verification' with QEMU's number beside it" 2.2
+say "This QNX runs in QEMU, a simulator, so timing stays 'Awaiting verification' with QEMU's number beside it" 2
+say "The same evidence as a report for engineers and safety auditors"
+run "python3 host/tickproof.py report /tmp/reqs.md -o report.html" 0.5
+show 9
 say "5. Same run with 2 busy threads competing for the CPU"
 run "python3 host/tickproof.py run /tmp/reqs.md --target $Q --arch x86_64 --qemu -L 2 | grep -E 'Evidence|missed'" 3.5
 say "6. Someone tightens a requirement: wake-up latency 100 us -> 20 us"
 run "sed -i 's/under 100 us/under 20 us/' /tmp/reqs.md" 0.8
 run "python3 host/tickproof.py check /tmp/reqs.md | grep -E 'Evidence|latency'" 4
-say "The old evidence no longer covers the new limit, so the row is Stale until it is measured again" 2.5
+say "The old evidence no longer covers the new limit, so the row is Stale until it is measured again" 1.5
+run "python3 host/tickproof.py report /tmp/reqs.md -o report.html" 0.5
+show 8
 
 big 22; card
 l "  ${C}WHAT YOU SAW${N}" 0.8
@@ -80,7 +88,7 @@ l "  1. Plain-English timing requirements"
 l "  2. Built with qcc from QNX SDP 8.0"
 l "  3. Running on QNX 8.0: a resource manager and a SCHED_FIFO loop driven by pulses"
 l "  4. Every requirement judged with a measured number, even under load"
-l "  5. A requirement changed -> its proof turned Stale" 1
+l "  5. A requirement changed -> its proof turned Stale, visible in the evidence report" 1
 l ""
 l "  Next: the same command on a Raspberry Pi 5 running QNX gives real Passed / Failed."
 l ""

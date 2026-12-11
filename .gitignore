@@ -2,3 +2,5 @@ target/build/
 .tickproof/
 __pycache__/
 .DS_Store
+tickproof-report.html
+report.html

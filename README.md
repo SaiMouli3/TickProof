@@ -85,7 +85,10 @@ python3 host/tickproof.py build --arch x86_64   # for QEMU
 python3 host/tickproof.py run examples/motor-controller.md --target root@<pi-address> -L 4
 python3 host/tickproof.py run examples/motor-controller.md --target root@localhost --port 2222 --arch x86_64 --qemu
 
-# 4. Judge again later. Exits 1 on Failed, Stale or Not measured, so it can gate CI.
+# 4. An HTML evidence report: verdict badges, measured value against each limit, the QNX run's details
+python3 host/tickproof.py report examples/motor-controller.md -o report.html
+
+# 5. Judge again later. Exits 1 on Failed, Stale or Not measured, so it can gate CI.
 python3 host/tickproof.py check examples/motor-controller.md
 
 # Optional: let a model rewrite the work function, then build and run again to measure it
