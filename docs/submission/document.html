@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TickProof: Timing requirements, proven on QNX 8.0</title>
+<style>
+@page { size: A4; margin: 0 }
+:root { --ink:#141414; --text:#2b2b2b; --muted:#6b6b6b; --rule:#d9d9d9; --coral:#e8392f; --navy:#16213a;
+  --pass:#1e7a3c; --fail:#b3261e; --wait:#9a6700; --stale:#5c6470;
+  --sans:"Avenir Next","Helvetica Neue",Arial,sans-serif; --serif:Charter,"Iowan Old Style",Georgia,serif;
+  --mono:"SF Mono",Menlo,monospace }
+* { box-sizing:border-box; margin:0; padding:0 }
+html { -webkit-print-color-adjust:exact; print-color-adjust:exact }
+body { font-family:var(--serif); color:var(--text); font-size:9.7pt; line-height:1.52; font-kerning:normal;
+  font-variant-numeric:lining-nums tabular-nums }
+.page { width:210mm; height:297mm; position:relative; overflow:hidden; page-break-after:always; padding:27mm 20mm 20mm }
+.page:last-child { page-break-after:auto }
+.rh { position:absolute; top:11mm; left:20mm; right:20mm; display:flex; justify-content:space-between; font:500 7.4pt/1 var(--sans);
+  color:var(--muted); letter-spacing:.2px; padding-bottom:2.4mm; border-bottom:.5pt solid var(--rule) }
+.rh b { color:var(--ink); font-weight:600 }
+.rf { position:absolute; bottom:10mm; left:20mm; right:20mm; display:flex; justify-content:space-between; font:500 7.2pt/1 var(--sans);
+  color:var(--muted) }
+h1 { font:600 19pt/1.15 var(--sans); color:var(--ink); letter-spacing:-.2px; display:flex; gap:5mm; align-items:baseline }
+h1 .n { color:var(--coral); font-weight:600; min-width:8mm }
+.stand { font:italic 11pt/1.45 var(--serif); color:#4a4a4a; margin:2.5mm 0 6mm 13mm; max-width:150mm }
+.body { margin-left:13mm }
+h2 { font:600 10.6pt/1.3 var(--sans); color:var(--ink); margin:5.5mm 0 1.8mm }
+h3 { font:600 9.4pt/1.3 var(--sans); color:var(--ink); margin:0 0 1mm }
+p { margin:0 0 2.6mm; hyphens:manual; text-align:left }
+b, strong { color:var(--ink); font-weight:700 }
+code { font:8pt var(--mono); color:#1d1d1d; background:#f3f3f1; padding:0 .8mm; border-radius:.6mm }
+.sans { font-family:var(--sans) }
+/* verdict words */
+.v { font:600 7.8pt var(--sans); letter-spacing:.15px; white-space:nowrap }
+.v::before { content:""; display:inline-block; width:1.7mm; height:1.7mm; margin-right:1.2mm; vertical-align:.25mm; background:currentColor }
+.v.p { color:var(--pass) } .v.f { color:var(--fail) } .v.w { color:var(--wait) } .v.s { color:var(--stale) }
+/* tables */
+table { width:100%; border-collapse:collapse; font:400 8.3pt/1.42 var(--sans); color:var(--text); margin:1.5mm 0 3.5mm;
+  border-top:.9pt solid var(--ink) }
+th { text-align:left; font-weight:600; color:var(--ink); padding:1.7mm 2mm 1.5mm 0; border-bottom:.6pt solid var(--ink); vertical-align:bottom }
+td { padding:1.6mm 2mm 1.6mm 0; border-bottom:.5pt solid var(--rule); vertical-align:top }
+td.k { font-weight:600; color:var(--ink) }
+td.r, th.r { text-align:right; padding-right:0 }
+table code { font-size:7.4pt }
+.tnote { font:400 7.4pt/1.4 var(--sans); color:var(--muted); margin:-1.5mm 0 4mm }
+/* notes */
+.note { border-left:1.6pt solid var(--coral); padding:.6mm 0 .6mm 4mm; margin:3.5mm 0; font-size:9.3pt }
+.note .lb { font:600 7.6pt var(--sans); letter-spacing:.6px; text-transform:uppercase; color:var(--coral); display:block; margin-bottom:.6mm }
+.note.grey { border-color:#9a9a9a } .note.grey .lb { color:#6b6b6b }
+/* figures */
+figure { margin:2mm 0 4.5mm }
+figure .im { border:.5pt solid #b9b9b9; background:#0d1117 } figure img { display:block; width:100% }
+figcaption { font:400 7.6pt/1.45 var(--sans); color:var(--muted); margin-top:1.6mm }
+figcaption b { color:var(--ink); font-weight:600 }
+/* process row */
+.proc { display:grid; grid-template-columns:repeat(5,1fr); border-top:.9pt solid var(--ink); border-bottom:.5pt solid var(--rule); margin:1mm 0 5mm }
+.proc > div { padding:2.4mm 3mm 2.6mm 0; font:400 7.9pt/1.4 var(--sans); color:var(--muted) }
+.proc > div + div { padding-left:3mm; border-left:.5pt solid var(--rule) }
+.proc .i { font:600 7.4pt var(--sans); color:var(--coral); display:block; margin-bottom:.6mm }
+.proc b { font:600 9.2pt var(--sans); color:var(--ink); display:block; margin-bottom:.5mm }
+.proc .ai .i { color:#6b4fbb }
+/* figures row */
+.figs { display:grid; grid-template-columns:repeat(4,1fr); border-top:.9pt solid var(--ink); border-bottom:.5pt solid var(--rule) }
+.figs > div { padding:3mm 3mm 3mm 0 } .figs > div + div { padding-left:3.5mm; border-left:.5pt solid var(--rule) }
+.figs .big { font:500 17pt/1.1 var(--sans); color:var(--ink); letter-spacing:-.3px; white-space:nowrap }
+.figs .lab { font:600 7.4pt var(--sans); color:var(--ink); margin-top:1.4mm }
+.figs .sm { font:400 7.4pt/1.4 var(--sans); color:var(--muted) }
+/* two-column */
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:0 8mm }
+.split { display:grid; grid-template-columns:1fr 52mm; gap:9mm }
+.aside { font:400 8pt/1.45 var(--sans); border-top:.9pt solid var(--ink) }
+.aside dt { font-weight:600; color:var(--ink); padding-top:2mm } .aside dd { color:var(--text); padding-bottom:2mm; border-bottom:.5pt solid var(--rule) }
+.toc { font:400 8.2pt var(--sans); border-top:.9pt solid var(--ink); margin-top:6mm }
+.toc div { display:flex; justify-content:space-between; padding:1.45mm 0; border-bottom:.5pt solid var(--rule) }
+.toc div span:first-child { color:var(--ink) } .toc .t { font-weight:600; padding:2mm 0; border-bottom:.6pt solid var(--ink) }
+.toc em { font-style:normal; color:var(--coral); display:inline-block; width:6mm }
+/* architecture */
+.arch { display:grid; grid-template-columns:1fr 7mm 1fr 7mm 1fr; margin:1mm 0 5mm }
+.box { border:.7pt solid var(--ink); }
+.box .hd { font:600 8.6pt var(--sans); color:#fff; background:var(--navy); padding:1.8mm 2.5mm }
+.box .row { font:400 7.7pt/1.35 var(--sans); color:var(--muted); padding:1.6mm 2.5mm; border-top:.5pt solid var(--rule) }
+.box .row b { display:block; font:600 8.2pt var(--sans); color:var(--ink) }
+.ar { display:flex; align-items:center; justify-content:center; font:400 12pt var(--sans); color:#8a8a8a }
+.term { font:7.3pt/1.55 var(--mono); background:#101418; color:#d6d6d6; padding:3.2mm 3.8mm; white-space:pre-wrap; margin:1.5mm 0 3.5mm }
+.term .c { color:#8fbcbb }
+.big-num { font:600 12.5pt var(--sans); letter-spacing:-.2px }
+/* cover */
+.cover { padding:0 }
+.cv { position:absolute; inset:0; padding:16mm 20mm }
+.cv-top { display:flex; justify-content:space-between; align-items:flex-start; font:500 7.8pt/1.5 var(--sans); color:var(--muted) }
+.cv-top .ev b { display:block; font-weight:600; color:var(--ink); font-size:8.4pt }
+.qnx { text-align:right } .qnx .cap { font:500 6.8pt var(--sans); letter-spacing:.9px; text-transform:uppercase; color:var(--muted); margin-bottom:1.6mm }
+.qnx img { height:8.5mm; display:block; margin-left:auto }
+.cv-title { margin-top:22mm }
+.cv-title .kicker { font:600 8pt var(--sans); letter-spacing:1.4px; text-transform:uppercase; color:var(--coral) }
+.cv-title h1 { font:600 40pt/1 var(--sans); letter-spacing:-1px; margin:4mm 0 0 }
+.cv-title .subt { font:400 19pt/1.25 var(--serif); color:#333; margin-top:3.5mm }
+.cv-rule { width:22mm; height:1.6pt; background:var(--coral); margin:8mm 0 6mm }
+.abstract { font:400 10.4pt/1.6 var(--serif); color:#333; max-width:150mm }
+.cv-fig { margin-top:7mm } .cv-fig .im { height:56mm; overflow:hidden } .cv-fig img { width:100%; height:100%; object-fit:cover; object-position:top }
+.cv-figs { position:absolute; left:20mm; right:20mm; bottom:26mm }
+.cv-foot { position:absolute; left:20mm; right:20mm; bottom:12mm; display:flex; justify-content:space-between; font:500 7.4pt var(--sans);
+  color:var(--muted); border-top:.5pt solid var(--rule); padding-top:2.6mm }
+</style></head><body>
+
+<!-- COVER -->
+<section class="page cover"><div class="cv">
+  <div class="cv-top">
+    <div class="ev"><b>QNX Global Hackathon 2026</b>Developer Tooling &amp; Host Tools<br>Technical submission</div>
+    <div class="qnx"><div class="cap">Built on QNX 8.0</div><img src="qnx-mark.svg" alt="QNX"></div>
+  </div>
+  <div class="cv-title">
+    <div class="kicker">Developer tooling for real-time systems</div>
+    <h1>TickProof</h1>
+    <div class="subt">Timing requirements, proven on QNX 8.0</div>
+  </div>
+  <div class="cv-rule"></div>
+  <p class="abstract">TickProof reads timing requirements written in plain English, builds a real-time loop with
+  <span class="sans">qcc</span> from QNX SDP 8.0, runs it on QNX 8.0 and measures it there. Every requirement receives a verdict
+  backed by the measured worst case. When a requirement or the code changes, the earlier proof is marked Stale, so a result
+  that is no longer true can never pass for a current one. An AI model may write or repair the code; only the measurement on QNX
+  decides whether it passes.</p>
+  <figure class="cv-fig"><div class="im"><img src="rep-await.png"></div>
+    <figcaption><b>Figure 1.</b> TickProof evidence report for a motor-controller requirement set, generated from a run on QNX 8.0.0.</figcaption></figure>
+  <div class="cv-figs"><div class="figs">
+    <div><div class="big">QNX 8.0.0</div><div class="lab">Target OS</div><div class="sm">x86_64 under QEMU/KVM; built with qcc from QNX SDP 8.0</div></div>
+    <div><div class="big">0 missed</div><div class="lab">10,000 cycles at 1 ms</div><div class="sm">with two busy threads competing for the CPU</div></div>
+    <div><div class="big">1.62 ms → 436 µs</div><div class="lab">AI repair, measured on QNX</div><div class="sm">worst-case cycle time; deadline 500 µs</div></div>
+    <div><div class="big">4 verdicts</div><div class="lab">Per requirement</div><div class="sm">Passed, Failed, Awaiting verification, Stale</div></div>
+  </div></div>
+  <div class="cv-foot"><span>December 2026</span><span>github.com/SaiMouli3/TickProof</span></div>
+</div></section>
+
+<!-- 2 OVERVIEW -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">1</span>Overview</h1>
+  <p class="stand">A host tool that turns timing requirements into evidence measured on QNX, and keeps that evidence honest when anything changes.</p>
+  <div class="split body"><div>
+    <h2 style="margin-top:0">The problem</h2>
+    <p>In cars, robots and medical devices the critical requirements are about time: <i>read the sensor every millisecond</i>;
+    <i>stop the motor within five milliseconds of a fault</i>. Today the proof is largely manual. An engineer measures once and
+    records "passed" in a spreadsheet or a test log. When the limit later tightens, or the code changes, that record keeps
+    circulating, and nobody notices that it no longer describes the system.</p>
+    <h2>What TickProof does</h2>
+    <p>TickProof reads the requirements from a plain-text file, cross-compiles a real-time loop with <code>qcc</code>, deploys it
+    to a QNX 8.0 target and measures it there. Each requirement is marked <span class="v p">Passed</span>, <span class="v f">Failed</span>,
+    <span class="v w">Awaiting verification</span> or <span class="v s">Stale</span>, with the measured worst case beside the verdict.</p>
+    <p>Each run is stored with a fingerprint of the requirements and of the code it measured. Change either and the affected rows
+    become Stale until they are measured again. An AI model can rewrite the per-tick code from QNX's measurements, but its
+    output is judged by the next run on QNX, never by the model itself.</p>
+    <h2>Why it matters</h2>
+    <p><b>Requirements drift.</b> A latency limit changes from 100 µs to 20 µs; the result for 100 µs is still the one being quoted.</p>
+    <p><b>Standards expect current evidence.</b> ISO 26262 (automotive) and IEC 62304 (medical devices) expect each requirement to
+    trace to a verification result that is still valid.</p>
+    <p><b>A worst case needs a real-time OS.</b> On a general-purpose OS a timing measurement is one sample of an unpredictable
+    system. QNX's priority-preemptive scheduling and deterministic timers are what give a measured worst case its meaning.</p>
+    <p><b>Generated code needs an independent judge.</b> A model can produce a plausible real-time function in seconds. Whether it
+    meets a 500 µs deadline is a measurement, not a claim.</p>
+  </div>
+  <div>
+    <dl class="aside">
+      <dt>Category</dt><dd>Developer Tooling &amp; Host Tools</dd>
+      <dt>Target OS</dt><dd>QNX 8.0.0</dd>
+      <dt>Toolchain</dt><dd>QNX SDP 8.0, qcc<br>gcc_ntox86_64, gcc_ntoaarch64le</dd>
+      <dt>Targets</dt><dd>QEMU x86_64 with KVM (measured); Raspberry Pi 5 (next)</dd>
+      <dt>QNX features</dt><dd>Resource manager, pulses, timers, SCHED_FIFO, ClockCycles</dd>
+      <dt>Host tool</dt><dd>Python 3, standard library only</dd>
+      <dt>AI</dt><dd>Claude Sonnet 5.5 via OpenRouter</dd>
+      <dt>License</dt><dd>MIT</dd>
+    </dl>
+    <div class="toc">
+      <div class="t"><span>Contents</span><span></span></div>
+      <div><span><em>1</em>Overview</span><span>2</span></div>
+      <div><span><em>2</em>Workflow</span><span>3</span></div>
+      <div><span><em>3</em>Staleness</span><span>4</span></div>
+      <div><span><em>4</em>Architecture</span><span>5</span></div>
+      <div><span><em>5</em>QNX technology</span><span>6</span></div>
+      <div><span><em>6</em>The AI loop</span><span>7</span></div>
+      <div><span><em>7</em>Results</span><span>8</span></div>
+      <div><span><em>8</em>Walkthrough</span><span>9</span></div>
+      <div><span><em>9</em>Build and run</span><span>12</span></div>
+      <div><span><em>10</em>Limits</span><span>12</span></div>
+    </div>
+  </div></div>
+  <div class="rf"><span>Technical submission</span><span>2 / 12</span></div>
+</section>
+
+<!-- 3 WORKFLOW -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">2</span>Workflow</h1>
+  <p class="stand">From a sentence in a requirements file to a verdict measured on QNX.</p>
+  <div class="body">
+  <div class="proc">
+    <div><span class="i">STEP 1</span><b>Write</b>Requirements as plain sentences in a Markdown file.</div>
+    <div><span class="i">STEP 2</span><b>Build</b>Cross-compile with qcc from QNX SDP 8.0.</div>
+    <div><span class="i">STEP 3</span><b>Run on QNX</b>Deploy over SSH; resource manager and SCHED_FIFO loop.</div>
+    <div><span class="i">STEP 4</span><b>Judge</b>Compare the worst case measured on QNX with every limit.</div>
+    <div><span class="i">STEP 5</span><b>Report and track</b>HTML report; any change makes old proof Stale.</div>
+  </div>
+  <div class="cols">
+    <div>
+      <h3>Requirements in plain English</h3>
+      <p>Each sentence becomes a measurable requirement: period, wake-up latency, jitter, cycle deadline, fault response or missed
+      samples. Any other line containing <i>must</i>, <i>shall</i> or <i>should</i> becomes a sign-off item rather than being dropped.</p>
+      <h3>Built with the QNX toolchain</h3>
+      <p><code>tickproof.py build</code> invokes <code>qcc -Vgcc_ntox86_64</code> for QEMU or <code>-Vgcc_ntoaarch64le</code> for a
+      Raspberry Pi, with <code>-Wall -Wextra</code>. Both targets build without warnings.</p>
+      <h3>Measured on QNX itself</h3>
+      <p><code>tickproof.py run</code> starts the <code>/dev/rtsensor</code> resource manager, runs the pulse-driven SCHED_FIFO loop,
+      optionally beside <code>-L N</code> busy threads, and collects the evidence as JSON. Results from any OS other than QNX are rejected.</p>
+    </div>
+    <div>
+      <h3>A verdict with a number</h3>
+      <p>Each row states what was measured, for example <i>worst-case completion 436.4 µs ≤ 500 µs</i>. Runs in a simulator remain
+      <span class="v w">Awaiting verification</span> with QEMU's figure shown beside them.</p>
+      <h3>Evidence report</h3>
+      <p><code>tickproof.py report</code> writes a single self-contained HTML page: the run's details, verdict counts, and each
+      measured value drawn against its limit, ready to attach to a review.</p>
+      <h3>A gate for continuous integration</h3>
+      <p><code>tickproof.py check</code> re-judges stored evidence and exits with status 1 on Failed, Stale or Not measured, so a
+      pipeline can refuse a build whose timing proof is out of date.</p>
+    </div>
+  </div>
+  <h2>How requirements are read</h2>
+  <table><tr><th style="width:42%">Written as</th><th>Measured on QNX as</th></tr>
+    <tr><td><code>every 1 ms</code>, <code>period: 500 us</code></td><td>The loop's period; passes when it ran at that period with no missed release</td></tr>
+    <tr><td><code>latency ... under 100 us</code></td><td>Worst-case release-to-wake latency</td></tr>
+    <tr><td><code>jitter ... no more than 50 us</code></td><td>Worst-case deviation of the wake interval from the period</td></tr>
+    <tr><td><code>complete within 500 us</code>, <code>deadline 2 ms</code></td><td>Worst-case release-to-completion time</td></tr>
+    <tr><td><code>within 5 ms of a ... fault</code></td><td>Worst-case time from the faulting sample to the reaction</td></tr>
+    <tr><td><code>never miss more than one sample in a row</code></td><td>Longest run of missed releases</td></tr>
+    <tr><td>Any other <i>must</i>, <i>shall</i> or <i>should</i> line</td><td>Awaiting verification until a person signs it off</td></tr>
+  </table>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>3 / 12</span></div>
+</section>
+
+<!-- 4 STALENESS -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">3</span>Staleness</h1>
+  <p class="stand">When a requirement or the code changes, the proof says so.</p>
+  <div class="body">
+  <p>Every run stores the requirements it was measured against and a fingerprint of the target code. A requirement's fingerprint
+  is its kind and its limit, so rewording a sentence changes nothing while changing 100 µs to 20 µs does. The code fingerprint is a
+  SHA-256 of the C sources in <code>target/</code>, so any edit, by a person or by the model, invalidates every measured row.</p>
+  <table><tr><th style="width:21%">Moment</th><th style="width:27%">Requirement</th><th>TickProof reports</th></tr>
+    <tr><td class="k">Run on QNX</td><td>Wake-up latency under 100 µs</td><td><span class="v w">Awaiting verification</span>&nbsp; QEMU measured 374.2 µs, over the limit</td></tr>
+    <tr><td class="k">File edited</td><td>Wake-up latency under 20 µs</td><td><span class="v s">Stale</span>&nbsp; requirement changed (was 100 µs); against the old run: Failed, 374.2 µs &gt; 20 µs</td></tr>
+    <tr><td class="k">Code edited</td><td>Every measured requirement</td><td><span class="v s">Stale</span>&nbsp; "Earlier evidence is now Stale (the code changed)"</td></tr>
+    <tr><td class="k">Measured again</td><td>The new limit and code</td><td>A fresh verdict from the new run on QNX</td></tr>
+  </table>
+  <div class="note"><span class="lb">Design rule</span>Nothing changes silently. A Stale row still shows the old measurement against the
+  new limit, so a reviewer sees both what changed and how far the last evidence is from the new requirement.</div>
+  <figure><div class="im"><img src="stale-term.png"></div>
+    <figcaption><b>Figure 2.</b> After the edit, <code>tickproof.py check</code> reports the latency requirement as Stale and judges the old run against the new 20 µs limit.</figcaption></figure>
+  <figure style="width:70%"><div class="im"><img src="rep-stale.png"></div>
+    <figcaption><b>Figure 3.</b> The evidence report after the edit: six rows awaiting verification, one Stale.</figcaption></figure>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>4 / 12</span></div>
+</section>
+
+<!-- 5 ARCHITECTURE -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">4</span>Architecture</h1>
+  <p class="stand">A host tool drives the QNX toolchain and a QNX target over SSH; the target measures itself.</p>
+  <div class="body">
+  <div class="arch">
+    <div class="box"><div class="hd">Host · tickproof.py</div>
+      <div class="row"><b>parse</b>requirements to kinds and limits</div><div class="row"><b>build</b>qcc from QNX SDP 8.0</div>
+      <div class="row"><b>run</b>deploy over SSH, collect JSON</div><div class="row"><b>judge, check</b>verdicts, fingerprints, Stale</div>
+      <div class="row"><b>report</b>self-contained HTML</div><div class="row"><b>gen</b>model rewrites work.c from QNX's figures</div></div>
+    <div class="ar">→</div>
+    <div class="box"><div class="hd">Target · QNX 8.0</div>
+      <div class="row"><b>rtsensor</b>resource manager at /dev/rtsensor</div><div class="row"><b>rtloop</b>SCHED_FIFO thread woken by timer pulses</div>
+      <div class="row"><b>rt_work()</b>per-tick work in target/work.c</div><div class="row"><b>ClockCycles()</b>latency, completion, jitter, fault response</div>
+      <div class="row"><b>-L N</b>busy threads below the loop's priority</div></div>
+    <div class="ar">→</div>
+    <div class="box"><div class="hd">Evidence</div>
+      <div class="row"><b>evidence.json</b>run, requirements, code hash</div><div class="row"><b>Verdicts</b>Passed, Failed, Awaiting, Stale</div>
+      <div class="row"><b>report.html</b>for engineers and auditors</div><div class="row"><b>Exit status</b>1 on Failed, Stale, Not measured</div></div>
+  </div>
+  <table><tr><th style="width:31%">Principle</th><th>Implementation</th></tr>
+    <tr><td class="k">Measured, not described</td><td>Every verdict comes from the worst case the loop recorded on QNX with <code>ClockCycles()</code>, converted with the syspage <code>cycles_per_sec</code>. The host rejects a result whose OS is not QNX.</td></tr>
+    <tr><td class="k">Honest about simulators</td><td>A run with <code>--qemu</code> never yields Passed or Failed for timing. The row remains Awaiting verification, with QEMU's figure and verdict beside it.</td></tr>
+    <tr><td class="k">Deterministic parsing</td><td>Patterns, not a model, map phrasing to a kind and a limit, so a sentence always means the same requirement. Unrecognised <i>must</i> lines become sign-off items.</td></tr>
+    <tr><td class="k">The model writes, QNX judges</td><td><code>gen</code> may rewrite <code>target/work.c</code>; the change makes earlier evidence Stale, and only the next run on QNX decides.</td></tr>
+    <tr><td class="k">Absolute release times</td><td>The loop is released at absolute <code>CLOCK_MONOTONIC</code> times, so latency is measured from when each tick should have started, and overruns count as missed releases.</td></tr>
+    <tr><td class="k">Minimal footprint</td><td><code>tickproof.py</code> uses only the Python standard library. The target needs SSH and the two binaries uploaded for each run.</td></tr>
+  </table>
+  <p class="sans" style="font-size:8pt;color:var(--muted);margin-top:4mm"><b>Built with:</b> QNX 8.0, QNX SDP 8.0, qcc, mkqnximage, C11, Python 3,
+  QEMU with KVM, OpenRouter, Claude Sonnet 5.5, AWS EC2 (nested virtualization), Raspberry Pi 5.</p>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>5 / 12</span></div>
+</section>
+
+<!-- 6 QNX TECHNOLOGY -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">5</span>QNX technology</h1>
+  <p class="stand">Every timing figure comes from QNX primitives running on QNX 8.0.</p>
+  <div class="body">
+  <table><tr><th style="width:19%">Technology</th><th style="width:36%">APIs and tools</th><th>Use in TickProof</th></tr>
+    <tr><td class="k">Resource manager</td><td><code>resmgr_attach</code> <code>iofunc_func_init</code> <code>iofunc_attr_init</code> <code>iofunc_read_verify</code> <code>dispatch_create</code> <code>dispatch_block</code> <code>dispatch_handler</code></td><td><code>rtsensor</code> serves the sensor at <code>/dev/rtsensor</code>. Each <code>read()</code> is a QNX message to the resource manager, which replies with a timestamped sample.</td></tr>
+    <tr><td class="k">Pulses and channels</td><td><code>ChannelCreate</code> <code>ConnectAttach</code> <code>SIGEV_PULSE_INIT</code> <code>MsgReceivePulse</code></td><td>The periodic timer wakes the loop by delivering a pulse to a private channel: QNX message passing rather than signals.</td></tr>
+    <tr><td class="k">Timers</td><td><code>timer_create</code> <code>timer_settime</code> (<code>TIMER_ABSTIME</code>, <code>CLOCK_MONOTONIC</code>) <code>clock_getres</code></td><td>Releases at absolute, tick-aligned times, so lateness is measured against the intended start and does not drift.</td></tr>
+    <tr><td class="k">Scheduling</td><td><code>pthread_setschedparam</code> with <code>SCHED_FIFO</code>, priority 50</td><td>The loop preempts the load threads started with <code>-L N</code>; the demonstration shows no missed cycle with two competing threads.</td></tr>
+    <tr><td class="k">Cycle-accurate time</td><td><code>ClockCycles()</code> <code>SYSPAGE_ENTRY(qtime)->cycles_per_sec</code></td><td>Release-to-wake latency, release-to-completion time, jitter and fault-to-reaction time for every cycle.</td></tr>
+    <tr><td class="k">Toolchain</td><td><code>qcc -Vgcc_ntox86_64</code> <code>qcc -Vgcc_ntoaarch64le</code></td><td><code>tickproof.py build</code> and <code>target/Makefile</code>; both architectures build cleanly with <code>-Wall -Wextra</code>.</td></tr>
+    <tr><td class="k">Target images</td><td><code>mkqnximage --type=qemu --arch=x86_64</code>; QNX Everywhere Raspberry Pi 5 quick-start image</td><td>A headless QNX 8.0 VM under KVM for the evidence and demonstration; the Pi 5 image for hardware timing.</td></tr>
+    <tr><td class="k">System tools</td><td><code>uname</code> <code>pidin</code> <code>slay</code> <code>qnxsoftwarecenter_clt</code></td><td>Shown on QNX's own shell in the demonstration; SDP and images installed with the Software Center CLI.</td></tr>
+  </table>
+  <div class="note"><span class="lb">Why QNX</span>A worst-case measurement is only a promise if the operating system keeps its own.
+  QNX's microkernel, priority-preemptive scheduler and pulse-based timers are what allow TickProof to state that the slowest of
+  10,000 cycles took 226 µs, and have that figure mean something about the next 10,000.</div>
+  <h2>Source files on the target</h2>
+  <table><tr><th style="width:26%">File</th><th style="width:34%">Role</th><th>QNX primitives</th></tr>
+    <tr><td><code>target/rtsensor.c</code></td><td>Sensor resource manager</td><td>resmgr, iofunc, dispatch, ClockCycles</td></tr>
+    <tr><td><code>target/rtloop.c</code></td><td>Real-time loop and measurement</td><td>timer pulses, channels, SCHED_FIFO, syspage</td></tr>
+    <tr><td><code>target/work.c</code></td><td>Per-tick work, which the model may rewrite</td><td>none: pure, bounded C</td></tr>
+  </table>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>6 / 12</span></div>
+</section>
+
+<!-- 7 AI LOOP -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">6</span>The AI loop</h1>
+  <p class="stand">The model writes the code; QNX decides whether it passes.</p>
+  <div class="body">
+  <div class="proc">
+    <div><span class="i">1 · QNX</span><b>Measure</b>The current work.c runs on QNX 8.0.</div>
+    <div><span class="i">2 · QNX</span><b>Judge</b>Failing requirements, each with its worst case.</div>
+    <div class="ai"><span class="i">3 · MODEL</span><b>Feedback</b>gen sends QNX's figures to the model via OpenRouter.</div>
+    <div class="ai"><span class="i">4 · MODEL</span><b>Rewrite</b>A new work.c; earlier evidence becomes Stale.</div>
+    <div><span class="i">5 · QNX</span><b>Measure again</b>Build, run and judge; only this decides.</div>
+  </div>
+  <h2 style="margin-top:0">Result from the demonstration</h2>
+  <p>The starting point is a correct but slow work function (<code>examples/slow-work.c</code>) that recomputes a 4,000-sample
+  average 600 times on every tick. Given QNX's measurements, the model replaced the rescan with an O(1) running sum and left the
+  fault rule unchanged (<code>docs/evidence/ai-fixed-work.c</code>).</p>
+  <table><tr><th style="width:36%">Measured on QNX 8.0.0 (QEMU)</th><th class="r">Slow work.c</th><th class="r">Model's revision</th><th class="r" style="width:24%">Requirement</th></tr>
+    <tr><td class="k">Worst-case cycle completion</td><td class="r"><span class="big-num" style="color:var(--fail)">1.62 ms</span></td><td class="r"><span class="big-num" style="color:var(--pass)">436.4 µs</span></td><td class="r">within 500 µs</td></tr>
+    <tr><td class="k">Missed releases</td><td class="r">7 of 2,000</td><td class="r">0 of 3,000</td><td class="r">at most 1 in a row</td></tr>
+    <tr><td class="k">Longest run of misses</td><td class="r">3</td><td class="r">0</td><td class="r">≤ 1</td></tr>
+    <tr><td class="k">Competing load</td><td class="r">none</td><td class="r">2 busy threads</td><td class="r"></td></tr>
+  </table>
+  <p>The first line of the revised file, as written by the model:</p>
+  <div class="term">/* Changed: replaced the 600x full-window rescan with an O(1) running sum, so each tick is fast and the
+   500 us deadline holds; fault logic is unchanged. */</div>
+  <h2>Safeguards</h2>
+  <div class="cols">
+    <p><b>Real-time rules in the prompt.</b> No blocking calls, no dynamic allocation, no <code>printf</code>, no floating point,
+    bounded loops, and completion well inside the period.</p>
+    <p><b>No self-assessment.</b> The reply only replaces <code>work.c</code>. The code fingerprint changes, every measured row
+    becomes Stale, and the next run on QNX decides.</p>
+  </div>
+  <div class="note grey"><span class="lb">Limitation</span>After the revision, wake-up latency still measured above 100 µs in QEMU.
+  This is why every timing row remains Awaiting verification until the same loop runs on hardware. The sequence appears on
+  screen in Figure 7.</div>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>7 / 12</span></div>
+</section>
+
+<!-- 8 RESULTS -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">7</span>Results</h1>
+  <p class="stand">10,000 cycles at 1 ms, SCHED_FIFO priority 50, QNX 8.0.0 x86pc with 2 CPUs under QEMU and KVM.</p>
+  <div class="body">
+  <table><tr><th style="width:28%">Measurement (µs)</th><th class="r">No load, max</th><th class="r">No load, p99</th><th class="r">2 busy threads, max</th><th class="r">2 busy threads, p99</th></tr>
+    <tr><td class="k">Missed releases</td><td class="r">0</td><td class="r">–</td><td class="r">0</td><td class="r">–</td></tr>
+    <tr><td class="k">Wake-up latency</td><td class="r">208.8</td><td class="r">128.6</td><td class="r">205.4</td><td class="r">113.7</td></tr>
+    <tr><td class="k">Cycle completion</td><td class="r">371.3</td><td class="r">191.7</td><td class="r">226.1</td><td class="r">136.3</td></tr>
+    <tr><td class="k">Jitter</td><td class="r">111.0</td><td class="r">35.6</td><td class="r">129.3</td><td class="r">40.2</td></tr>
+    <tr><td class="k">Fault response</td><td class="r">82.1</td><td class="r">–</td><td class="r">22.3</td><td class="r">–</td></tr>
+  </table>
+  <p class="tnote">Source: <code>docs/evidence/qemu-noload.json</code> and <code>docs/evidence/qemu-load2.json</code>, as printed by <code>rtloop</code> on QNX.</p>
+  <div class="note"><span class="lb">Reading these figures</span>QEMU's virtual timer adds delay that hardware does not, so a
+  simulator's timing proves nothing either way. TickProof shows QEMU's verdict beside each row and waits for a hardware run; the
+  same command on a Raspberry Pi 5 yields Passed or Failed.</div>
+  <h2>Verification status</h2>
+  <table><tr><th style="width:56%">Claim</th><th style="width:16%">Status</th><th>Evidence</th></tr>
+    <tr><td>Builds with qcc for QNX 8.0, x86_64 and aarch64le, without warnings</td><td><span class="v p">Verified</span></td><td><code>qemu-run.txt</code></td></tr>
+    <tr><td>Runs on QNX 8.0.0: resource manager and pulse-driven SCHED_FIFO loop, 10,000 samples, none missed, with and without load</td><td><span class="v p">Verified</span></td><td><code>qemu-noload.json</code>, <code>qemu-load2.json</code></td></tr>
+    <tr><td>A changed requirement turns its row Stale</td><td><span class="v p">Verified</span></td><td><code>qemu-run.txt</code>, video</td></tr>
+    <tr><td>AI loop: slow code fails on QNX; the model's revision passes under load</td><td><span class="v p">Verified</span></td><td><code>ai-fixed-work.c</code>, video</td></tr>
+    <tr><td>HTML evidence report</td><td><span class="v p">Verified</span></td><td>video</td></tr>
+    <tr><td>Host tests: parser, verdicts, staleness, feedback</td><td><span class="v p">Passing</span></td><td><code>test_tickproof.py</code></td></tr>
+    <tr><td>Timing measured on a Raspberry Pi 5</td><td><span class="v w">Pending</span></td><td>QNX 8.0 Pi 5 image ready</td></tr>
+  </table>
+  <div class="figs" style="margin-top:5mm">
+    <div><div class="big">10,000</div><div class="lab">Cycles per run</div><div class="sm">at a 1 ms period</div></div>
+    <div><div class="big">0</div><div class="lab">Missed releases</div><div class="sm">with and without load</div></div>
+    <div><div class="big">226 µs</div><div class="lab">Worst completion</div><div class="sm">with two busy threads</div></div>
+    <div><div class="big">22 µs</div><div class="lab">Worst fault response</div><div class="sm">limit 5 ms</div></div>
+  </div>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>8 / 12</span></div>
+</section>
+
+<!-- 9 WALKTHROUGH 1 -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">8</span>Walkthrough</h1>
+  <p class="stand">Frames from the unedited demonstration recording. Every command ran on QNX 8.0.</p>
+  <div class="body">
+  <h2 style="margin-top:0">Requirements, build and QNX's own shell</h2>
+  <figure><div class="im"><img src="qnx-shell.png"></div>
+    <figcaption><b>Figure 4.</b> Seven requirements in plain English; <code>qcc -Vgcc_ntox86_64</code> builds both programs; on the target,
+    <code>uname</code> reports QNX 8.0.0 and <code>pidin</code> lists <code>rtsensor</code>, now serving <code>/dev/rtsensor</code>.</figcaption></figure>
+  <h2>The real-time loop measures itself</h2>
+  <figure><div class="im"><img src="rtloop.png"></div>
+    <figcaption><b>Figure 5.</b> <code>rtloop</code> on QNX: 2,000 cycles at 1 ms with none missed. The evidence records the OS, release,
+    machine and clock resolution, with the maximum, 99th percentile and mean of every timing quantity.</figcaption></figure>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>9 / 12</span></div>
+</section>
+
+<!-- 10 WALKTHROUGH 2 -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <div class="body">
+  <h2 style="margin-top:0">Every requirement judged, as a report</h2>
+  <p>A single command performs the steps above and judges all seven requirements; <code>report</code> renders the evidence as a page.</p>
+  <figure><div class="im"><img src="rep-await.png"></div>
+    <figcaption><b>Figure 6.</b> The evidence report. Run details at the top, the simulator notice, verdict counts, and one row per
+    requirement with the measured value drawn against its limit (white line). Red marks values that QEMU measured over the limit.</figcaption></figure>
+  <table><tr><th style="width:28%">Element</th><th>What it tells a reviewer</th></tr>
+    <tr><td class="k">Run details</td><td>Operating system and release, where it ran (QEMU or hardware), sample count, CPU load and time of measurement</td></tr>
+    <tr><td class="k">Verdict counts</td><td>Passed, Failed, Awaiting verification and Stale at a glance</td></tr>
+    <tr><td class="k">Measured against limit</td><td>How much margin remains, not only whether the requirement passed</td></tr>
+    <tr><td class="k">Code fingerprint</td><td>Exactly which code the evidence belongs to</td></tr>
+  </table>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>10 / 12</span></div>
+</section>
+
+<!-- 11 WALKTHROUGH 3 -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <div class="body">
+  <h2 style="margin-top:0">The model repairs slow code; QNX confirms it under load</h2>
+  <figure><div class="im"><img src="ai-loop.png"></div>
+    <figcaption><b>Figure 7.</b> QNX detects the overrun (1.6206 ms against 500 µs); the model receives the measurements and rewrites
+    <code>work.c</code>; the revision measures 436.4 µs with two busy threads.</figcaption></figure>
+  <h2>A requirement tightens, and its proof becomes Stale</h2>
+  <figure><div class="im"><img src="stale-term.png"></div>
+    <figcaption><b>Figure 8.</b> The latency limit moves from 100 µs to 20 µs; the row is Stale and is judged against the old run until measured again.</figcaption></figure>
+  <div class="note grey"><span class="lb">Recording</span>The demonstration video runs 2 minutes 39 seconds, unedited: plain-English
+  requirements, the qcc build, QNX 8.0's shell with the resource manager and SCHED_FIFO loop, every requirement judged with a figure,
+  the evidence report, the AI loop confirmed on QNX under load, and a changed requirement becoming Stale.</div>
+  </div>
+  <div class="rf"><span>Technical submission</span><span>11 / 12</span></div>
+</section>
+
+<!-- 12 BUILD -->
+<section class="page">
+  <div class="rh"><span><b>TickProof</b> · Timing requirements, proven on QNX 8.0</span><span>QNX Global Hackathon 2026</span></div>
+  <h1><span class="n">9</span>Build and run</h1>
+  <p class="stand">QNX version, target and toolchain, with the commands used for the evidence in this document.</p>
+  <div class="body">
+  <table><tr><th style="width:20%">Item</th><th>Value</th></tr>
+    <tr><td class="k">QNX version</td><td>QNX SDP 8.0 (QNX Everywhere, non-commercial license); target OS QNX 8.0.0</td></tr>
+    <tr><td class="k">Targets</td><td>QEMU x86_64 image from <code>mkqnximage</code>, run with KVM (measured); Raspberry Pi 5, aarch64le (next)</td></tr>
+    <tr><td class="k">Toolchain</td><td><code>qcc</code> (GCC for QNX) from SDP 8.0: <code>-Vgcc_ntox86_64</code>, <code>-Vgcc_ntoaarch64le</code></td></tr>
+    <tr><td class="k">Host</td><td>Ubuntu 22.04 x86_64 with KVM (AWS EC2 m8i.xlarge, nested virtualization); Python 3.9 or later</td></tr>
+  </table>
+  <div class="term"><span class="c"># toolchain and a headless QNX 8.0 VM</span>
+source ~/qnx800/qnxsdp-env.sh
+mkqnximage --type=qemu --arch=x86_64 --ssh-ident=$HOME/.ssh/id_ed25519.pub --ram=2G --run=-h
+
+<span class="c"># build, measure on QNX, report</span>
+python3 host/tickproof.py build --arch x86_64
+python3 host/tickproof.py run examples/motor-controller.md --target root@&lt;vm-ip&gt; --arch x86_64 --qemu -L 2
+python3 host/tickproof.py report examples/motor-controller.md -o report.html
+
+<span class="c"># AI loop: the model rewrites work.c from QNX's measurements; build and run again</span>
+OPENROUTER_API_KEY=... python3 host/tickproof.py gen examples/motor-controller.md
+
+<span class="c"># CI gate: exit status 1 on Failed, Stale or Not measured</span>
+python3 host/tickproof.py check examples/motor-controller.md</div>
+  <p><b>Reproduction.</b> <code>infra/README.md</code> documents the complete procedure used for this submission: creating the
+  host, installing the QNX Software Center and SDP 8.0, booting QNX 8.0, running TickProof and the AI loop, recording the
+  demonstration and deleting the host. Host tests need no QNX: <code>cd host &amp;&amp; python3 test_tickproof.py</code>.</p>
+  </div>
+  <h1 style="margin-top:7mm"><span class="n">10</span>Limits and next steps</h1>
+  <div class="body" style="margin-top:3mm">
+  <table><tr><th style="width:32%">Current state</th><th>Next step</th></tr>
+    <tr><td class="k">Timing measured in QEMU</td><td>Run the same command on a Raspberry Pi 5 with QNX 8.0 for hardware Passed and Failed verdicts</td></tr>
+    <tr><td class="k">Simulated sensor reading</td><td>Replace <code>sample_read()</code> in the resource manager with an I2C or SPI read</td></tr>
+    <tr><td class="k">One work function</td><td>Several tasks and priorities per requirements file; requirements linked from an issue tracker</td></tr>
+  </table>
+  <p class="tnote" style="margin-top:6mm">QNX is a trademark of BlackBerry Limited. This document is an independent hackathon submission and is not
+  produced or endorsed by BlackBerry QNX. QNX logo from Wikimedia Commons (<i>QNX-Logo-QNX-CORAL-RGB.svg</i>), CC BY-SA 4.0.</p>
+  </div>
+  <div class="rf"><span>All code written during the submission period · MIT license · github.com/SaiMouli3/TickProof</span><span>12 / 12</span></div>
+</section>
+</body></html>
