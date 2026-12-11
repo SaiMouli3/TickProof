@@ -83,7 +83,7 @@ int main(int argc, char **argv) {
     int fd = open(RT_SENSOR_PATH, O_RDONLY);
     if (fd < 0) { perror("open " RT_SENSOR_PATH " (is rtsensor running?)"); return 1; }
 
-    int chid = ChannelCreate(_NTO_CHF_PRIVATE);
+    int chid = ChannelCreate(0);
     int coid = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
     if (chid == -1 || coid == -1) { perror("channel"); return 1; }
     struct sigevent ev;
@@ -97,7 +97,12 @@ int main(int argc, char **argv) {
     uint64_t period_ns = (uint64_t)period_us * 1000u, cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
     long nfault = 0, njit = 0, missed = 0, run = 0, max_run = 0;
 
-    uint64_t t0 = now_ns() + 10 * period_ns; /* first release, absolute */
+    /* First release, absolute, on a clock tick: QNX timers expire on ticks, so an unaligned release would show
+     * up as constant extra latency. ponytail: assumes ticks fall on multiples of the resolution; check clock_res_ns. */
+    struct timespec res;
+    clock_getres(CLOCK_MONOTONIC, &res);
+    uint64_t res_ns = res.tv_nsec ? (uint64_t)res.tv_nsec : 1;
+    uint64_t t0 = (now_ns() + 10 * period_ns + res_ns - 1) / res_ns * res_ns;
     struct itimerspec its = {
         .it_value = {(time_t)(t0 / 1000000000u), (long)(t0 % 1000000000u)},
         .it_interval = {(time_t)(period_ns / 1000000000u), (long)(period_ns % 1000000000u)},
@@ -133,8 +138,6 @@ int main(int argc, char **argv) {
 
     struct utsname u;
     uname(&u);
-    struct timespec res;
-    clock_getres(CLOCK_MONOTONIC, &res);
     printf("{\n  \"os\": \"%s\", \"release\": \"%s\", \"machine\": \"%s\", \"cpus\": %d,\n", u.sysname, u.release,
            u.machine, _syspage_ptr->num_cpu);
     printf("  \"clock_res_ns\": %ld, \"period_us\": %ld, \"samples\": %ld, \"priority\": %d, \"load_threads\": %ld,\n",

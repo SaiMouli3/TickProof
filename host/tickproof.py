@@ -160,13 +160,15 @@ def cmd_run(a):
     reqs = parse(Path(a.reqs).read_text())
     period = next((int(r["limit"]) for r in reqs if r["kind"] == "period"), 1000)
     out = TARGET / "build" / a.arch
-    ssh = ["-o", "BatchMode=yes"] + (["-p", str(a.port)] if a.port else [])
-    scp = ["scp", "-o", "BatchMode=yes"] + (["-P", str(a.port)] if a.port else [])
-    if subprocess.call(scp + [str(out / "rtsensor"), str(out / "rtloop"), f"{a.target}:/tmp/"]):
-        return 1
+    ssh = ["ssh", "-o", "BatchMode=yes"] + (["-p", str(a.port)] if a.port else []) + [a.target]
+    for name in ("rtsensor", "rtloop"):  # through ssh, not scp: QNX images may not ship sftp-server
+        with open(out / name, "rb") as f:
+            if subprocess.call(ssh + [f"cat > /tmp/{name} && chmod +x /tmp/{name}"], stdin=f):
+                print(f"could not copy {name} to {a.target}", file=sys.stderr)
+                return 1
     remote = (f"/tmp/rtsensor & S=$!; sleep 1; /tmp/rtloop -p {period} -n {a.samples} -P {a.priority} "
               f"-L {a.load}; R=$?; kill $S; exit $R")
-    p = subprocess.run(["ssh"] + ssh + [a.target, remote], capture_output=True, text=True)
+    p = subprocess.run(ssh + [remote], capture_output=True, text=True)
     sys.stderr.write(p.stderr)
     if p.returncode:
         return p.returncode
