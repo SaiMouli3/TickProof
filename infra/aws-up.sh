@@ -1,6 +1,7 @@
 #!/bin/bash
 # Create the build-and-test host: m8i.xlarge (8th-gen Intel, so nested virtualization gives QEMU real KVM),
 # Ubuntu 22.04, 60 GB gp3 (grow to 150 GB if you unpack the graphical QSTI image), SSH from one IP only.
+# The 2026-12-11 run used ami-053d9592cbd227d43 (Ubuntu 22.04 in ap-south-1); this looks up the current one.
 # Usage: REGION=ap-south-1 MY_IP=$(curl -s https://checkip.amazonaws.com) ./aws-up.sh
 set -euo pipefail
 REGION=${REGION:-ap-south-1}; MY_IP=${MY_IP:?set MY_IP}; KEY=${KEY:-$HOME/.ssh/tickproof_ed25519}
@@ -19,4 +20,19 @@ aws ec2 run-instances --region "$REGION" --image-id "$AMI" --instance-type m8i.x
   --cpu-options NestedVirtualization=enabled \
   --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=60,VolumeType=gp3,DeleteOnTermination=true}' \
   --tag-specifications "ResourceType=instance,Tags=[$TAGS,{Key=Name,Value=tickproof-qnx}]" "ResourceType=volume,Tags=[$TAGS]" \
-  --query 'Instances[0].InstanceId' --output text
+  --query 'Instances[0].InstanceId' --output text > /tmp/tickproof-id
+ID=$(cat /tmp/tickproof-id); echo "instance $ID"
+aws ec2 wait instance-running --region "$REGION" --instance-ids "$ID"
+IP=$(aws ec2 describe-instances --region "$REGION" --instance-ids "$ID" \
+  --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
+# ssh tickproof ... from the Mac (~/.ssh/config gets the line: Include ~/.ssh/config.tickproof)
+cat > ~/.ssh/config.tickproof <<CFG
+Host tickproof
+  HostName $IP
+  User ubuntu
+  IdentityFile $KEY
+  StrictHostKeyChecking accept-new
+  ServerAliveInterval 30
+CFG
+grep -q "config.tickproof" ~/.ssh/config 2>/dev/null || { printf 'Include ~/.ssh/config.tickproof\n\n'; cat ~/.ssh/config 2>/dev/null; } > ~/.ssh/config.new && mv ~/.ssh/config.new ~/.ssh/config
+echo "ssh tickproof  ->  $IP. First-boot setup takes ~3 min: ssh tickproof 'ls /var/tmp/tickproof-ready'"

@@ -113,6 +113,13 @@ its `.img` to a micro SD card. The image's Developer Desktop should also be able
 
 Tests (no QNX needed): `cd host && python3 test_tickproof.py`
 
+## Reproduce everything
+
+[`infra/README.md`](infra/README.md) is the full runbook used to produce the evidence and the demo video:
+creating the cloud host (EC2 with nested virtualization), installing QNX SDP 8.0, booting QNX 8.0 in QEMU,
+running TickProof and the AI loop, recording the video, and deleting the host. The demo videos are in the
+[v0.1-demo release](https://github.com/SaiMouli3/TickProof/releases/tag/v0.1-demo).
+
 ## Writing requirements
 
 | Written as | Measured as |
